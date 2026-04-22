@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Emoji Çiftliği 2.0 - Garaj Güncellemesi</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            font-family: 'Fredoka', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #7cb342;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #game-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: radial-gradient(circle, #8bc34a 0%, #689f38 100%);
+            transition: background 5s ease-in-out;
+        }
+
+        /* Gece Gündüz Döngüsü */
+        #night-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 10, 45, 0.65);
+            mix-blend-mode: multiply;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 10s ease-in-out;
+            z-index: 15;
+        }
+
+        /* Çevre Detayları */
+        .decor {
+            position: absolute;
+            font-size: 1.5rem;
+            z-index: 2;
+            pointer-events: none;
+            opacity: 0.8;
+            filter: drop-shadow(0px 2px 2px rgba(0,0,0,0.2));
+            animation: sway 4s infinite ease-in-out alternate;
+        }
+
+        @keyframes sway {
+            0% { transform: rotate(-5deg); }
+            100% { transform: rotate(5deg); }
+        }
+
+        /* Karakter */
+        #player {
+            position: absolute;
+            font-size: 2.5rem;
+            transform-origin: center;
+            z-index: 10;
+            pointer-events: none;
+            margin-top: -20px;
+            margin-left: -20px;
+            filter: drop-shadow(0px 5px 2px rgba(0,0,0,0.3));
+            transition: transform 0.1s linear, font-size 0.3s;
+        }
+
+        /* Bahçe Alanı */
+        #garden {
+            position: absolute;
+            top: 45%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: grid;
+            grid-template-columns: repeat(3, 80px);
+            gap: 15px;
+            z-index: 5;
+            transition: all 0.5s ease;
+        }
+
+        .plot {
+            width: 80px;
+            height: 80px;
+            background-color: #8D6E63;
+            border: 4px solid #5D4037;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0px 0px 10px rgba(0,0,0,0.5), 0px 5px 0px rgba(0,0,0,0.2);
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.2s;
+        }
+
+        .plot:hover { filter: brightness(1.1); }
+        .plot:active { transform: scale(0.95); }
+
+        .plot-emoji {
+            font-size: 2.2rem;
+            filter: drop-shadow(0px 2px 2px rgba(0,0,0,0.4));
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s;
+        }
+
+        .plot-timer {
+            position: absolute;
+            bottom: -20px;
+            font-size: 0.8rem;
+            color: white;
+            background: rgba(0,0,0,0.6);
+            padding: 2px 6px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        @keyframes plantSeed {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes bounceReady {
+            0% { transform: translateY(0) scale(1); }
+            100% { transform: translateY(-5px) scale(1.1); }
+        }
+
+        /* Arayüz (UI) */
+        .ui-element {
+            position: absolute;
+            z-index: 20;
+        }
+
+        #top-bar {
+            top: 15px;
+            left: 15px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+            box-shadow: 0px 4px 10px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: transform 0.2s;
+        }
+
+        #bottom-bar {
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            width: 95%;
+            max-width: 450px;
+            justify-content: space-between;
+        }
+
+        .btn {
+            background: #FFCA28;
+            border: none;
+            border-bottom: 4px solid #FF8F00;
+            padding: 12px 10px;
+            border-radius: 15px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #3e2723;
+            cursor: pointer;
+            flex: 1;
+            text-align: center;
+            transition: all 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .btn:active {
+            transform: translateY(4px) scale(0.95);
+            border-bottom: 0px;
+            margin-bottom: 4px;
+        }
+
+        .btn-green { background: #66BB6A; border-bottom: 4px solid #388E3C; color: white; }
+        .btn-blue { background: #42A5F5; border-bottom: 4px solid #1976D2; color: white; }
+        .btn-red { background: #EF5350; border-bottom: 4px solid #C62828; color: white; }
+        .btn-purple { background: #AB47BC; border-bottom: 4px solid #7B1FA2; color: white; }
+        
+        .btn-small { padding: 8px 12px; font-size: 0.9rem; flex: none; border-radius: 10px; border-bottom: 3px solid; flex-direction: row;}
+        .btn-small:active { transform: translateY(3px); margin-bottom: 3px; border-bottom: 0px;}
+
+        /* Oyun İçi Bildirimler (Toast) */
+        #toast-container {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            animation: slideInDown 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, fadeOut 0.5s ease-in 2.5s forwards;
+            white-space: nowrap;
+        }
+
+        @keyframes slideInDown {
+            0% { transform: translateY(-20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(-10px); }
+        }
+
+        /* Modallar (Yumuşak Açılış) */
+        .modal-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background: white;
+            width: 90%;
+            max-width: 380px;
+            border-radius: 25px;
+            padding: 25px;
+            box-shadow: 0px 15px 30px rgba(0,0,0,0.4);
+            text-align: center;
+            max-height: 85vh;
+            overflow-y: auto;
+            transform: scale(0.8) translateY(20px);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0;
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+
+        .modal h2 { margin-top: 0; color: #333; font-size: 1.8rem; }
+        .close-btn { background: #e0e0e0; border: none; padding: 12px; border-radius: 12px; margin-top: 15px; width: 100%; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+        .close-btn:hover { background: #ccc; }
+        .close-btn:active { transform: scale(0.98); }
+
+        /* Liste Elemanları */
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 15px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+        
+        .list-item .emoji { font-size: 2.2rem; }
+        .list-item .info { text-align: left; flex: 1; margin-left: 12px; font-size: 0.95rem; color: #555;}
+        .list-item .action { display: flex; flex-direction: column; gap: 5px;}
+
+        .market-timer { font-size: 1rem; color: #d32f2f; margin-bottom: 15px; font-weight: bold; background: #ffebee; padding: 5px; border-radius: 10px;}
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="night-overlay"></div>
+    <div id="decor-layer"></div>
+
+    <div id="garden"></div>
+
+    <div id="player">😀</div>
+
+    <div id="toast-container"></div>
+
+    <div id="top-bar" class="ui-element">
+        <div>🪙 <span id="money-display" style="transition: color 0.3s;">0</span></div>
+        <button class="btn btn-blue btn-small" style="padding: 6px 10px; font-size: 1rem;" onclick="openModal('garageModal')">Garaj 🚘</button>
+    </div>
+
+    <div id="bottom-bar" class="ui-element">
+        <button class="btn btn-green" onclick="openModal('sellModal')"><span>Sat 💰</span></button>
+        <button class="btn btn-blue" onclick="openModal('marketModal')"><span>Tohum 🛒</span></button>
+        <button class="btn btn-purple" onclick="openModal('upgradeModal')"><span>Geliştir ⬆️</span></button>
+        <button class="btn" onclick="openModal('settingsModal')" style="flex: 0.5;"><span>⚙️</span></button>
+    </div>
+</div>
+
+<div id="garageModal" class="modal-overlay">
+    <div class="modal">
+        <h2>Garaj 🚘</h2>
+        <div id="garage-list"></div>
+        <button class="close-btn" onclick="closeModal('garageModal')">Kapat</button>
+    </div>
+</div>
+
+<div id="plantModal" class="modal-overlay">
+    <div class="modal">
+        <h2>Tohum Ek 🌱</h2>
+        <div id="inventory-list"></div>
+        <button class="close-btn" onclick="closeModal('plantModal')">Vazgeç</button>
+    </div>
+</div>
+
+<div id="sellModal" class="modal-overlay">
+    <div class="modal">
+        <h2>Depo & Satış 📦</h2>
+        <div id="sell-list"></div>
+        <button class="close-btn" onclick="closeModal('sellModal')">Kapat</button>
+    </div>
+</div>
+
+<div id="marketModal" class="modal-overlay">
+    <div class="modal">
+        <h2>Tohum Marketi 🛒</h2>
+        <div class="market-timer" id="market-timer-display">Stok yenilenmesine: 00:00</div>
+        <div id="market-list"></div>
+        <button class="close-btn" onclick="closeModal('marketModal')">Kapat</button>
+    </div>
+</div>
+
+<div id="upgradeModal" class="modal-overlay">
+    <div class="modal">
+        <h2>Bahçeyi Büyüt 🏡</h2>
+        <div id="upgrade-list"></div>
+        <button class="close-btn" onclick="closeModal('upgradeModal')">Kapat</button>
+    </div>
+</div>
+
+<div id="settingsModal" class="modal-overlay">
+    <div class="modal">
+        <h2>Ayarlar ⚙️</h2>
+        <p><strong>Gerçek Oyun Süresi:</strong> <br><span id="playtime-display">0 dakika 0 saniye</span></p>
+        <p style="color: #1976D2; font-size: 1.1rem;"><strong>Oyun İçi Gün:</strong> <span id="days-display">0. Gün</span></p>
+        <p><strong>Zaman:</strong> <span id="day-night-display">Gündüz ☀️</span></p>
+        <p><em>Oyun otomatik olarak kaydedilir.</em></p>
+        <button class="btn btn-red" style="width:100%; margin-top:10px; flex-direction: row; padding: 15px;" onclick="resetGame()">Sıfırla 🗑️</button>
+        <button class="close-btn" onclick="closeModal('settingsModal')">Kapat</button>
+    </div>
+</div>
+
+<script>
+    // --- OYUN VERİLERİ VE YAPILANDIRMASI ---
+    const CROPS = {
+        havuc: { id: 'havuc', name: 'Havuç', emoji: '🥕', seed: '🌰', buy: 10, sell: 15, time: 10 },
+        elma: { id: 'elma', name: 'Elma', emoji: '🍎', seed: '🌰', buy: 30, sell: 50, time: 15 },
+        domates: { id: 'domates', name: 'Domates', emoji: '🍅', seed: '🌰', buy: 50, sell: 80, time: 20 },
+        salatalik: { id: 'salatalik', name: 'Salatalık', emoji: '🥒', seed: '🌰', buy: 100, sell: 150, time: 30 },
+        muz: { id: 'muz', name: 'Muz', emoji: '🍌', seed: '🌰', buy: 150, sell: 300, time: 60 }
+    };
+
+    // ARAÇ VERİLERİ (YENİ)
+    const VEHICLES = {
+        car: { name: 'Normal Araba', emoji: '🚗', price: 300, speedBonus: 1.05, sellMultiplier: 1.0 },
+        bus: { name: 'Otobüs', emoji: '🚌', price: 750, speedBonus: 1.10, sellMultiplier: 1.0 },
+        tractor: { name: 'Traktör', emoji: '🚜', price: 1250, speedBonus: 1.10, sellMultiplier: 1.2 }
+    };
+
+    const REFRESH_RATE = 2 * 60 * 1000; 
+    const DAY_DURATION = 60; 
+    const NIGHT_DURATION = 60; 
+    const TOTAL_CYCLE = DAY_DURATION + NIGHT_DURATION;
+
+    const BASE_SPEED = 150;
+
+    let state = {
+        money: 0,
+        slots: 3,
+        seeds: { havuc: 3, elma: 0, domates: 0, salatalik: 0, muz: 0 },
+        harvested: { havuc: 0, elma: 0, domates: 0, salatalik: 0, muz: 0 },
+        plots: new Array(20).fill(null), 
+        marketStock: {},
+        lastMarketRefresh: 0,
+        playTime: 0,
+        // YENİ KAYIT VERİLERİ
+        vehicles: { car: false, bus: false, tractor: false },
+        activeVehicle: null 
+    };
+
+    // --- SES MOTORU ---
+    let audioCtx = null;
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSound(type) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'step') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(50, now + 0.1);
+            gain.gain.setValueAtTime(0.03, now); 
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
+        } else if (type === 'buy' || type === 'plant' || type === 'engine') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(400, now);
+            osc.frequency.exponentialRampToValueAtTime(800, now + 0.2);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        } else if (type === 'sell' || type === 'harvest') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(800, now);
+            osc.frequency.setValueAtTime(1200, now + 0.05);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        }
+    }
+
+    function showToast(message) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = message; // HTML etiketleri çalışsın diye innerHTML yapıldı
+        container.appendChild(toast);
+        setTimeout(() => { if(toast.parentElement) toast.remove(); }, 3000);
+    }
+
+    function generateDecor() {
+        const decorLayer = document.getElementById('decor-layer');
+        const emojis = ['🌿', '🌾', '🍄', '🌼', '🍀', '🌻', '🪵'];
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        
+        for(let i=0; i<30; i++) {
+            const el = document.createElement('div');
+            el.className = 'decor';
+            el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+            
+            let x, y;
+            do {
+                x = Math.random() * w;
+                y = Math.random() * h;
+            } while(Math.abs(x - w/2) < 200 && Math.abs(y - h/2) < 250); 
+            
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            el.style.animationDelay = `${Math.random() * 2}s`;
+            el.style.transform = `scale(${0.8 + Math.random() * 0.5})`;
+            
+            decorLayer.appendChild(el);
+        }
+    }
+
+    // --- KARAKTER & ARAÇ GÜNCELLEMESİ ---
+    const playerEl = document.getElementById('player');
+    let playerPos = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    let targetPos = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    let currentSpeed = BASE_SPEED; 
+    let lastTime = performance.now();
+    let stepTimer = 0;
+
+    function updatePlayerAppearance() {
+        if (state.activeVehicle) {
+            const vehicle = VEHICLES[state.activeVehicle];
+            playerEl.innerText = vehicle.emoji;
+            playerEl.style.fontSize = '3.5rem'; // Araçlar biraz daha büyük görünsün
+            currentSpeed = BASE_SPEED * vehicle.speedBonus;
+        } else {
+            playerEl.innerText = '😀';
+            playerEl.style.fontSize = '2.5rem';
+            currentSpeed = BASE_SPEED;
+        }
+    }
+
+    document.getElementById('game-container').addEventListener('click', (e) => {
+        initAudio();
+        if (e.target.closest('.ui-element') || e.target.closest('.modal-overlay')) return;
+        targetPos.x = e.clientX;
+        targetPos.y = e.clientY;
+    });
+
+    function gameLoop(time) {
+        let dt = (time - lastTime) / 1000;
+        lastTime = time;
+
+        stepTimer += dt;
+        if(stepTimer > 1) {
+            state.playTime++;
+            stepTimer = 0;
+            updateTimeSystem();
+        }
+
+        let dx = targetPos.x - playerPos.x;
+        let dy = targetPos.y - playerPos.y;
+        let dist = Math.hypot(dx, dy);
+
+        if (dist > 5) {
+            let moveX = (dx / dist) * currentSpeed * dt;
+            let moveY = (dy / dist) * currentSpeed * dt;
+            playerPos.x += moveX;
+            playerPos.y += moveY;
+
+            let wobble = Math.sin(time / 80) * 15;
+            let flip = dx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+            playerEl.style.transform = `translate(${playerPos.x}px, ${playerPos.y}px) ${flip} rotate(${wobble}deg)`;
+
+            // Yürüme/Motor sesi
+            if (Math.random() < 0.1) {
+                if(state.activeVehicle) { /* Araçtayken sessiz yürüme veya farklı ses eklenebilir */ } 
+                else { playSound('step'); }
+            }
+        } else {
+            let flip = dx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+            playerEl.style.transform = `translate(${playerPos.x}px, ${playerPos.y}px) ${flip} rotate(0deg)`;
+        }
+
+        updatePlots();
+        checkMarketRefresh();
+        requestAnimationFrame(gameLoop);
+    }
+
+    // --- GECE GÜNDÜZ VE GÜN SİSTEMİ ---
+    function updateTimeSystem() {
+        let cycleTime = state.playTime % TOTAL_CYCLE;
+        let isNight = cycleTime >= DAY_DURATION;
+        let daysPassed = Math.floor(state.playTime / TOTAL_CYCLE); // GÜN HESAPLAMA
+        
+        const overlay = document.getElementById('night-overlay');
+        const statusEl = document.getElementById('day-night-display');
+        const daysEl = document.getElementById('days-display');
+
+        if (isNight) {
+            overlay.style.opacity = '1';
+            if(statusEl) statusEl.innerText = 'Gece 🌙';
+        } else {
+            overlay.style.opacity = '0';
+            if(statusEl) statusEl.innerText = 'Gündüz ☀️';
+        }
+
+        if(daysEl) daysEl.innerText = `${daysPassed}. Gün`;
+
+        const m = Math.floor(state.playTime / 60);
+        const s = state.playTime % 60;
+        const ptEl = document.getElementById('playtime-display');
+        if(ptEl) ptEl.innerText = `${m} dakika ${s} saniye`;
+    }
+
+    // --- GARAJ SİSTEMİ ---
+    function renderGarage() {
+        const list = document.getElementById('garage-list');
+        list.innerHTML = '';
+        
+        Object.keys(VEHICLES).forEach(key => {
+            const v = VEHICLES[key];
+            const isOwned = state.vehicles[key];
+            const isActive = state.activeVehicle === key;
+
+            let speedText = `Hız: +%${Math.round((v.speedBonus - 1) * 100)}`;
+            let bonusText = v.sellMultiplier > 1 ? ` <br><span style="color:#388E3C; font-weight:bold;">Satış Bonusu: +%${Math.round((v.sellMultiplier - 1) * 100)} Para</span>` : '';
+
+            let buttonHtml = '';
+            if (!isOwned) {
+                const canAfford = state.money >= v.price;
+                buttonHtml = `<button class="btn btn-blue btn-small" onclick="buyVehicle('${key}')" ${!canAfford ? 'disabled style="background:#ccc;border-bottom-color:#999"' : ''}>Satın Al<br>${v.price}🪙</button>`;
+            } else if (isActive) {
+                buttonHtml = `<button class="btn btn-red btn-small" onclick="toggleVehicle('${key}')">İn 🚶</button>`;
+            } else {
+                buttonHtml = `<button class="btn btn-green btn-small" onclick="toggleVehicle('${key}')">Sür 🔑</button>`;
+            }
+
+            list.innerHTML += `
+                <div class="list-item" style="${isActive ? 'border: 2px solid #66BB6A; background: #E8F5E9;' : ''}">
+                    <span class="emoji">${v.emoji}</span>
+                    <div class="info">
+                        <strong>${v.name}</strong><br>
+                        <span style="font-size: 0.85rem; color: #555;">${speedText}${bonusText}</span>
+                    </div>
+                    <div class="action" style="justify-content: center;">
+                        ${buttonHtml}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function buyVehicle(id) {
+        initAudio();
+        const v = VEHICLES[id];
+        if (state.money >= v.price && !state.vehicles[id]) {
+            state.money -= v.price;
+            state.vehicles[id] = true;
+            playSound('buy');
+            updateUI();
+            renderGarage();
+            showToast(`${v.emoji} ${v.name} Satın Alındı!`);
+            saveGame();
+        }
+    }
+
+    function toggleVehicle(id) {
+        initAudio();
+        if (state.activeVehicle === id) {
+            // Araçtan in
+            state.activeVehicle = null;
+            showToast('Araçtan inildi. 🚶');
+        } else {
+            // Araca bin
+            state.activeVehicle = id;
+            playSound('engine');
+            showToast(`${VEHICLES[id].emoji} ${VEHICLES[id].name} Kullanılıyor!`);
+        }
+        updatePlayerAppearance();
+        renderGarage();
+        saveGame();
+    }
+
+
+    // --- BAHÇE VE BİTKİ MANTIĞI ---
+    let selectedPlotIndex = null;
+
+    function renderGarden() {
+        const gardenEl = document.getElementById('garden');
+        gardenEl.innerHTML = '';
+        
+        if (state.slots <= 6) { gardenEl.style.gridTemplateColumns = 'repeat(3, 80px)'; } 
+        else if (state.slots <= 9) { gardenEl.style.gridTemplateColumns = 'repeat(3, 80px)'; } 
+        else if (state.slots <= 12) { gardenEl.style.gridTemplateColumns = 'repeat(4, 75px)'; } 
+        else { gardenEl.style.gridTemplateColumns = 'repeat(5, 65px)'; }
+
+        for (let i = 0; i < state.slots; i++) {
+            const plotDiv = document.createElement('div');
+            plotDiv.className = 'plot';
+            let size = state.slots <= 9 ? '80px' : (state.slots <= 12 ? '75px' : '65px');
+            plotDiv.style.width = size; plotDiv.style.height = size;
+
+            plotDiv.onclick = (e) => {
+                e.stopPropagation();
+                targetPos.x = e.clientX; targetPos.y = e.clientY;
+                handlePlotClick(i);
+            };
+
+            const emojiDiv = document.createElement('div');
+            emojiDiv.className = 'plot-emoji'; emojiDiv.id = `plot-emoji-${i}`;
+            if(state.slots > 12) emojiDiv.style.fontSize = '1.8rem';
+            
+            const timerDiv = document.createElement('div');
+            timerDiv.className = 'plot-timer'; timerDiv.id = `plot-timer-${i}`;
+
+            plotDiv.appendChild(emojiDiv); plotDiv.appendChild(timerDiv);
+            gardenEl.appendChild(plotDiv);
+        }
+        updatePlots();
+    }
+
+    function handlePlotClick(index) {
+        initAudio();
+        const plot = state.plots[index];
+        if (!plot) {
+            selectedPlotIndex = index; openModal('plantModal');
+        } else {
+            const cropConfig = CROPS[plot.type];
+            if (Date.now() >= plot.readyAt) {
+                state.harvested[plot.type]++;
+                state.plots[index] = null;
+                playSound('harvest');
+                showToast(`+1 ${cropConfig.name} Hasat Edildi!`);
+                saveGame();
+                renderGarden();
+            } else {
+                const el = document.getElementById(`plot-emoji-${index}`);
+                el.style.transform = 'scale(0.8)';
+                setTimeout(() => el.style.transform = 'scale(1)', 150);
+            }
+        }
+    }
+
+    function renderPlantMenu() {
+        const list = document.getElementById('inventory-list');
+        list.innerHTML = '';
+        let hasSeeds = false;
+
+        Object.keys(CROPS).forEach(key => {
+            if (state.seeds[key] > 0) {
+                hasSeeds = true;
+                const crop = CROPS[key];
+                list.innerHTML += `
+                    <div class="list-item">
+                        <span class="emoji">${crop.seed}</span>
+                        <div class="info">
+                            <strong>${crop.name} Tohumu</strong><br>
+                            Adet: ${state.seeds[key]} | Süre: ${crop.time}s
+                        </div>
+                        <div class="action">
+                            <button class="btn btn-green btn-small" onclick="plantSeed('${key}')">Ek</button>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+
+        if (!hasSeeds) list.innerHTML = '<p>Hiç tohumun yok! Önce marketten almalısın.</p>';
+    }
+
+    function plantSeed(type) {
+        if (state.seeds[type] > 0 && selectedPlotIndex !== null) {
+            state.seeds[type]--;
+            state.plots[selectedPlotIndex] = {
+                type: type, plantedAt: Date.now(), readyAt: Date.now() + (CROPS[type].time * 1000)
+            };
+            playSound('plant');
+            closeModal('plantModal');
+            renderGarden();
+            
+            const emojiDiv = document.getElementById(`plot-emoji-${selectedPlotIndex}`);
+            if(emojiDiv) emojiDiv.style.animation = 'plantSeed 0.4s ease-out forwards';
+            saveGame();
+        }
+    }
+
+    function updatePlots() {
+        const now = Date.now();
+        for (let i = 0; i < state.slots; i++) {
+            const plot = state.plots[i];
+            const emojiDiv = document.getElementById(`plot-emoji-${i}`);
+            const timerDiv = document.getElementById(`plot-timer-${i}`);
+            
+            if (!emojiDiv || !timerDiv) continue;
+
+            if (!plot) {
+                emojiDiv.innerText = ''; timerDiv.style.display = 'none'; emojiDiv.style.animation = 'none';
+            } else {
+                const crop = CROPS[plot.type];
+                if (now >= plot.readyAt) {
+                    emojiDiv.innerText = crop.emoji; timerDiv.style.display = 'none';
+                    if(emojiDiv.style.animationName !== 'bounceReady') {
+                        emojiDiv.style.animation = 'bounceReady 0.8s infinite alternate ease-in-out';
+                    }
+                } else {
+                    emojiDiv.innerText = '🌱'; emojiDiv.style.animation = 'none'; timerDiv.style.display = 'block';
+                    let remaining = Math.ceil((plot.readyAt - now) / 1000);
+                    timerDiv.innerText = remaining + 's';
+                }
+            }
+        }
+    }
+
+    // --- SATIŞ MENÜSÜ & TRAKTÖR BONUSU ---
+    function renderSellMenu() {
+        const list = document.getElementById('sell-list');
+        list.innerHTML = '';
+        let hasItems = false;
+
+        // Traktör kontrolü (Aktif araç traktör ise çarpanı UI'a yansıt)
+        let activeMultiplier = 1.0;
+        let bonusActiveText = '';
+        if (state.activeVehicle && VEHICLES[state.activeVehicle].sellMultiplier > 1) {
+            activeMultiplier = VEHICLES[state.activeVehicle].sellMultiplier;
+            bonusActiveText = `<div style="background:#E8F5E9; color:#388E3C; padding:8px; border-radius:10px; margin-bottom:15px; font-weight:bold; font-size:0.9rem;">🚜 Traktör Aktif! Satışlardan +%${Math.round((activeMultiplier-1)*100)} kar elde ediyorsun.</div>`;
+        }
+
+        list.innerHTML += bonusActiveText;
+
+        Object.keys(CROPS).forEach(key => {
+            if (state.harvested[key] > 0) {
+                hasItems = true;
+                const crop = CROPS[key];
+                const count = state.harvested[key];
+                
+                // Bonusu fiyata uygula ve tam sayıya yuvarla
+                const singlePrice = Math.floor(crop.sell * activeMultiplier);
+                const totalVal = count * singlePrice;
+                
+                list.innerHTML += `
+                    <div class="list-item">
+                        <span class="emoji">${crop.emoji}</span>
+                        <div class="info">
+                            <strong>${crop.name}</strong> (${count} adet)<br>
+                            Birim: ${singlePrice}🪙 | Toplam: ${totalVal}🪙
+                        </div>
+                        <div class="action">
+                            <button class="btn btn-green btn-small" onclick="sellItem('${key}', 1)">1 Sat</button>
+                            <button class="btn btn-blue btn-small" style="margin-top:5px;" onclick="sellItem('${key}', 'all')">Tümünü Sat</button>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+
+        if (!hasItems) list.innerHTML += '<p style="color:#666; margin-top:10px;">Deponda satılacak ürün yok. <br>Bahçenden bir şeyler hasat et!</p>';
+    }
+
+    function sellItem(type, amount) {
+        initAudio();
+        const crop = CROPS[type];
+        let sellCount = amount === 'all' ? state.harvested[type] : 1;
+        
+        if (state.harvested[type] >= sellCount) {
+            // Traktör kontrolü satma esnasında da yapılıyor
+            let activeMultiplier = 1.0;
+            if (state.activeVehicle && VEHICLES[state.activeVehicle].sellMultiplier > 1) {
+                activeMultiplier = VEHICLES[state.activeVehicle].sellMultiplier;
+            }
+
+            let profit = Math.floor(sellCount * crop.sell * activeMultiplier);
+            state.harvested[type] -= sellCount;
+            state.money += profit;
+            
+            playSound('sell');
+            updateUI();
+            
+            const moneyEl = document.getElementById('money-display');
+            moneyEl.style.color = '#388E3C';
+            setTimeout(() => moneyEl.style.color = '#333', 500);
+
+            showToast(`${sellCount}x ${crop.name} satıldı! <span style="color:#aed581;">+${profit}🪙</span>`);
+            renderSellMenu();
+            saveGame();
+        }
+    }
+
+    // --- MARKET ---
+    function checkMarketRefresh() {
+        const now = Date.now();
+        if (now - state.lastMarketRefresh > REFRESH_RATE) { refreshMarket(); }
+        
+        const timerDisplay = document.getElementById('market-timer-display');
+        if(timerDisplay.offsetParent !== null) {
+            let remainingMs = REFRESH_RATE - (now - state.lastMarketRefresh);
+            let m = Math.floor(remainingMs / 60000);
+            let s = Math.floor((remainingMs % 60000) / 1000);
+            timerDisplay.innerText = `Stok yenilenmesine: ${m}:${s.toString().padStart(2, '0')}`;
+        }
+    }
+
+    function refreshMarket() {
+        state.lastMarketRefresh = Date.now();
+        Object.keys(CROPS).forEach(key => {
+            if (Math.random() < 0.7 || key === 'havuc') { state.marketStock[key] = Math.floor(Math.random() * 10) + 1; } 
+            else { state.marketStock[key] = 0; }
+        });
+        saveGame();
+        renderMarket();
+    }
+
+    function renderMarket() {
+        const list = document.getElementById('market-list');
+        if(!list) return;
+        list.innerHTML = '';
+        
+        Object.keys(CROPS).forEach(key => {
+            const crop = CROPS[key];
+            const stock = state.marketStock[key] || 0;
+            const canAfford = state.money >= crop.buy;
+
+            list.innerHTML += `
+                <div class="list-item" style="opacity: ${stock > 0 ? '1' : '0.6'}; filter: ${stock > 0 ? 'none' : 'grayscale(1)'}">
+                    <span class="emoji">${crop.seed}</span>
+                    <div class="info">
+                        <strong>${crop.name} Tohumu</strong><br>
+                        Alış: ${crop.buy}🪙 | Satış: ${crop.sell}🪙<br>
+                        Stok: <strong>${stock > 0 ? stock : '<span style="color:red">Tükendi</span>'}</strong>
+                    </div>
+                    <div class="action">
+                        <button class="btn btn-blue btn-small" 
+                            onclick="buySeed('${key}')" 
+                            ${stock === 0 || !canAfford ? 'disabled style="background:#ccc;border-bottom-color:#999"' : ''}>
+                            Al
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function buySeed(type) {
+        initAudio();
+        const crop = CROPS[type];
+        if (state.marketStock[type] > 0 && state.money >= crop.buy) {
+            state.money -= crop.buy; state.marketStock[type]--; state.seeds[type]++;
+            playSound('buy'); updateUI(); renderMarket(); saveGame();
+        } else if(state.money < crop.buy) {
+            showToast("Yeterli paran yok!");
+        }
+    }
+
+    // --- GELİŞTİRME MANTIĞI ---
+    function renderUpgrades() {
+        const list = document.getElementById('upgrade-list');
+        list.innerHTML = '';
+
+        if (state.slots < 6) { list.innerHTML = createUpgradeCard("Büyük Bahçe (6 Slot)", 500, 6); } 
+        else if (state.slots < 9) { list.innerHTML = createUpgradeCard("Dev Bahçe (9 Slot)", 2500, 9); } 
+        else if (state.slots < 12) { list.innerHTML = createUpgradeCard("Çiftlik (12 Slot)", 5000, 12); } 
+        else if (state.slots < 20) { list.innerHTML = createUpgradeCard("Mega Çiftlik (20 Slot)", 10000, 20); } 
+        else { list.innerHTML = '<p style="margin-top:20px;">Tebrikler! <br>Arazini maksimum boyuta ulaştırdın.</p>'; }
+    }
+
+    function createUpgradeCard(name, price, targetSlots) {
+        const canAfford = state.money >= price;
+        return `
+            <div class="list-item">
+                <span class="emoji">🏡</span>
+                <div class="info">
+                    <strong>${name}</strong><br> Maliyet: ${price}🪙
+                </div>
+                <div class="action">
+                    <button class="btn btn-purple btn-small" onclick="buyUpgrade(${price}, ${targetSlots})" ${!canAfford ? 'disabled style="background:#ccc;border-bottom-color:#999"' : ''}>Geliştir</button>
+                </div>
+            </div>
+        `;
+    }
+
+    function buyUpgrade(price, targetSlots) {
+        initAudio();
+        if (state.money >= price) {
+            state.money -= price; state.slots = targetSlots;
+            playSound('buy'); updateUI(); renderGarden(); closeModal('upgradeModal');
+            showToast(`Arazi genişletildi! (${targetSlots} Slot)`); saveGame();
+        } else { showToast("Yeterli paran yok!"); }
+    }
+
+    // --- ARAYÜZ ---
+    function updateUI() { document.getElementById('money-display').innerText = state.money; }
+
+    function openModal(id) {
+        initAudio();
+        if(id === 'marketModal') renderMarket();
+        if(id === 'upgradeModal') renderUpgrades();
+        if(id === 'plantModal') renderPlantMenu();
+        if(id === 'sellModal') renderSellMenu();
+        if(id === 'garageModal') renderGarage();
+        
+        const overlay = document.getElementById(id);
+        overlay.classList.add('active');
+    }
+
+    function closeModal(id) {
+        const overlay = document.getElementById(id);
+        overlay.classList.remove('active');
+    }
+
+    // --- KAYIT SİSTEMİ ---
+    function saveGame() { localStorage.setItem('emojiFarmSaveV2', JSON.stringify(state)); }
+
+    function loadGame() {
+        const saved = localStorage.getItem('emojiFarmSaveV2');
+        if (saved) {
+            try {
+                let parsed = JSON.parse(saved);
+                if(parsed.plots && parsed.plots.length < 20) {
+                    let newPlots = new Array(20).fill(null);
+                    for(let i=0; i<parsed.plots.length; i++) newPlots[i] = parsed.plots[i];
+                    parsed.plots = newPlots;
+                }
+                
+                // Eski kayıtlarda araç sistemi yoksa çökmeyi önlemek için
+                if (!parsed.vehicles) parsed.vehicles = { car: false, bus: false, tractor: false };
+                if (parsed.activeVehicle === undefined) parsed.activeVehicle = null;
+
+                state = { ...state, ...parsed };
+            } catch (e) { console.error("Kayıt yüklenemedi", e); }
+        } else {
+            refreshMarket();
+        }
+        updateUI();
+        renderGarden();
+        updateTimeSystem(); 
+        updatePlayerAppearance(); // Kaydedilmiş aracın emojisini yükle
+    }
+
+    function resetGame() {
+        if(confirm("Tüm ilerlemen silinecek! Emin misin?")) {
+            localStorage.removeItem('emojiFarmSaveV2');
+            location.reload();
+        }
+    }
+
+    setInterval(saveGame, 5000);
+
+    // Başlangıç
+    window.onload = () => {
+        generateDecor();
+        loadGame();
+        requestAnimationFrame(gameLoop);
+    };
+
+</script>
+</body>
+</html>
